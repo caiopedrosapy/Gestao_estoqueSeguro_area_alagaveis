@@ -40,6 +40,9 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run test:e2e
-      - run: npm run openapi:generate
+      - name: Gerar contrato com chave temporária da execução
+        run: |
+          export JWT_SECRET="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))")"
+          npm run openapi:generate
       - name: Conferir o contrato versionado
         run: git diff --exit-code -- openapi.json

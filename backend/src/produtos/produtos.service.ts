@@ -6,6 +6,7 @@ import {
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 
+import { bloquearProdutoDoProprietario } from '../common/produto-do-proprietario.js';
 import { databaseError } from '../common/database-error.js';
 import { Estoque } from '../estoques/entities/estoque.entity.js';
 import { CreateProdutoDto } from './dto/create-produto.dto.js';
@@ -23,10 +24,10 @@ export class ProdutosService {
     private readonly db: DataSource,
   ) {}
 
-  async create(dto: CreateProdutoDto) {
+  async create(proprietarioId: number, dto: CreateProdutoDto) {
     const local = await this.db
       .getRepository(Estoque)
-      .existsBy({ id: dto.estoqueId });
+      .existsBy({ id: dto.estoqueId, proprietarioId });
 
     if (!local) {
       throw new NotFoundException('Estoque não encontrado.');
@@ -51,10 +52,11 @@ export class ProdutosService {
     }
   }
 
-  async findAll(query: QueryProdutoDto): Promise<ProdutoPaginaDto> {
+  async findAll(proprietarioId: number, query: QueryProdutoDto): Promise<ProdutoPaginaDto> {
     const { pagina, tamanho } = query;
     const [rows, total] = await this.db.getRepository(Produto).findAndCount({
       where: {
+        estoque: { proprietarioId },
         ...(query.estoqueId !== undefined ? { estoqueId: query.estoqueId } : {}),
         ...(query.prioritario !== undefined ? { prioritario: query.prioritario === 'true' } : {}),
       },
@@ -70,10 +72,10 @@ export class ProdutosService {
     };
   }
 
-  async findOne(id: number) {
+  async findOne(proprietarioId: number, id: number) {
     const produto = await this.db
       .getRepository(Produto)
-      .findOneBy({ id });
+      .findOneBy({ id, estoque: { proprietarioId } });
 
     if (!produto) {
       throw new NotFoundException('Produto não encontrado.');
@@ -82,15 +84,12 @@ export class ProdutosService {
     return ProdutoResponseDto.from(produto);
   }
 
-  async update(id: number, dto: UpdateProdutoDto) {
+  async update(proprietarioId: number, id: number, dto: UpdateProdutoDto) {
     try {
       return await this.db.transaction(async (manager) => {
         const repo = manager.getRepository(Produto);
 
-        const produto = await repo.findOne({
-          where: { id },
-          lock: { mode: 'pessimistic_write' },
-        });
+        const produto = await bloquearProdutoDoProprietario(repo, id, proprietarioId);
 
         if (!produto) {
           throw new NotFoundException('Produto não encontrado.');
@@ -100,6 +99,14 @@ export class ProdutosService {
           dto.estoqueId !== undefined &&
           dto.estoqueId !== produto.estoqueId
         ) {
+          const estoqueExiste = await manager
+            .getRepository(Estoque)
+            .existsBy({ id: dto.estoqueId, proprietarioId });
+
+          if (!estoqueExiste) {
+            throw new NotFoundException('Estoque não encontrado.');
+          }
+
           const movimentacoes = await manager.query<{ id: number }[]>(
             'SELECT id FROM movimentacoes WHERE produto_id = $1 LIMIT 1',
             [id],
@@ -109,14 +116,6 @@ export class ProdutosService {
             throw new ConflictException(
               'Produto com movimentação não pode trocar de local.',
             );
-          }
-
-          const estoqueExiste = await manager
-            .getRepository(Estoque)
-            .existsBy({ id: dto.estoqueId });
-
-          if (!estoqueExiste) {
-            throw new NotFoundException('Estoque não encontrado.');
           }
         }
 
@@ -131,15 +130,12 @@ export class ProdutosService {
     }
   }
 
-  async remove(id: number): Promise<void> {
+  async remove(proprietarioId: number, id: number): Promise<void> {
     try {
       await this.db.transaction(async (manager) => {
         const repo = manager.getRepository(Produto);
 
-        const produto = await repo.findOne({
-          where: { id },
-          lock: { mode: 'pessimistic_write' },
-        });
+        const produto = await bloquearProdutoDoProprietario(repo, id, proprietarioId);
 
         if (!produto) {
           throw new NotFoundException('Produto não encontrado.');

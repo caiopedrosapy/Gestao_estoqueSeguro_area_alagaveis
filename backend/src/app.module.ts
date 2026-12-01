@@ -1,3 +1,4 @@
+import { AuthModule } from './auth/auth.module.js';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
@@ -11,6 +12,7 @@ import { databaseOptions } from './database/options.js';
 @Module({
   imports: [
     TypeOrmModule.forRoot(databaseOptions),
+    AuthModule,
     EstoquesModule,
     ProdutosModule,
     MovimentacoesModule,

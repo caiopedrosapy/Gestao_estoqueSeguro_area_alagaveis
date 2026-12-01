@@ -1,3 +1,4 @@
+import { ApiComSessao, FuncionarioPermitido, SomenteProprietario, ProprietarioAtual } from '../auth/acesso.js';
 import {
   Body,
   Controller,
@@ -21,51 +22,58 @@ import { QueryAlertaDto } from './dto/query-alerta.dto.js';
 
 @ApiTags('Alertas')
 @ApiEntradaInvalida()
+@ApiComSessao()
 @Controller('alertas')
 export class AlertasController {
   constructor(private readonly service: AlertasService) {}
 
   @Post()
+  @SomenteProprietario()
   @ApiCreatedResponse({ type: AlertaResponseDto })
   @ApiRecursoInexistente('Estoque não encontrado.')
   @ApiConflito('A operação conflita com vínculos do alerta.')
-  create(@Body() dto: CreateAlertaDto) {
-    return this.service.create(dto);
+  create(@ProprietarioAtual() proprietarioId: number, @Body() dto: CreateAlertaDto) {
+    return this.service.create(proprietarioId, dto);
   }
 
   @Get()
+  @FuncionarioPermitido()
   @ApiOkResponse({ type: [AlertaResponseDto] })
-  findAll(@Query() query: QueryAlertaDto) {
-    return this.service.findAll(query);
+  findAll(@ProprietarioAtual() proprietarioId: number, @Query() query: QueryAlertaDto) {
+    return this.service.findAll(proprietarioId, query);
   }
 
   @Get(':id/produtos-em-risco')
+  @FuncionarioPermitido()
   @ApiOkResponse({ type: ProdutosEmRiscoResponseDto })
   @ApiRecursoInexistente('Alerta não encontrado.')
-  produtosEmRisco(@Param('id', IdPipe) id: number) {
-    return this.service.produtosEmRisco(id);
+  produtosEmRisco(@ProprietarioAtual() proprietarioId: number, @Param('id', IdPipe) id: number) {
+    return this.service.produtosEmRisco(proprietarioId, id);
   }
 
   @Get(':id')
+  @FuncionarioPermitido()
   @ApiOkResponse({ type: AlertaResponseDto })
   @ApiRecursoInexistente('Alerta não encontrado.')
-  findOne(@Param('id', IdPipe) id: number) {
-    return this.service.findOne(id);
+  findOne(@ProprietarioAtual() proprietarioId: number, @Param('id', IdPipe) id: number) {
+    return this.service.findOne(proprietarioId, id);
   }
 
   @Patch(':id')
+  @SomenteProprietario()
   @ApiOkResponse({ type: AlertaResponseDto })
   @ApiRecursoInexistente('Alerta ou estoque não encontrado.')
   @ApiConflito('A operação conflita com vínculos do alerta.')
-  update(@Param('id', IdPipe) id: number, @Body() dto: UpdateAlertaDto) {
-    return this.service.update(id, dto);
+  update(@ProprietarioAtual() proprietarioId: number, @Param('id', IdPipe) id: number, @Body() dto: UpdateAlertaDto) {
+    return this.service.update(proprietarioId, id, dto);
   }
 
   @Delete(':id')
+  @SomenteProprietario()
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'Alerta removido.' })
   @ApiRecursoInexistente('Alerta não encontrado.')
-  async remove(@Param('id', IdPipe) id: number) {
-    await this.service.remove(id);
+  async remove(@ProprietarioAtual() proprietarioId: number, @Param('id', IdPipe) id: number) {
+    await this.service.remove(proprietarioId, id);
   }
 }

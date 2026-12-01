@@ -13,6 +13,7 @@ $inicio = [Diagnostics.Stopwatch]::StartNew()
 function Chamar($metodo, $rota, $statusEsperado, $dados = $null) {
     $argumentos = @('--silent', '--show-error', '--max-time', '10', '--request', $metodo,
         '--write-out', '\n%{http_code}', ($api + $rota))
+    if ($script:token) { $argumentos += @('--header', "Authorization: Bearer $script:token") }
     $arquivo = $null
     try {
         if ($null -ne $dados) {
@@ -32,6 +33,12 @@ function Chamar($metodo, $rota, $statusEsperado, $dados = $null) {
         if ($arquivo) { Remove-Item -LiteralPath $arquivo }
     }
 }
+
+if (!$env:SEED_OWNER_EMAIL -or !$env:SEED_OWNER_PASSWORD) {
+    throw 'Defina SEED_OWNER_EMAIL e SEED_OWNER_PASSWORD no terminal para entrar na API.'
+}
+$login = Chamar POST '/auth/login' 200 @{ email = $env:SEED_OWNER_EMAIL; senha = $env:SEED_OWNER_PASSWORD }
+$script:token = $login.accessToken
 
 $rotulo = [guid]::NewGuid().ToString('N').Substring(0, 6)
 $local = Chamar POST '/estoques' 201 @{

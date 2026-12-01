@@ -16,20 +16,22 @@ export class EstoquesService {
     private readonly repo: Repository<Estoque>,
   ) {}
 
-  async create(dto: CreateEstoqueDto) {
+  async create(proprietarioId: number, dto: CreateEstoqueDto) {
     const estoque = await this.repo.save(
       this.repo.create({
         nome: dto.nome,
         localizacao: dto.localizacao,
         alturaCm: dto.alturaCm,
         seguro: dto.seguro ?? false,
+        proprietarioId,
       }),
     );
     return EstoqueResponseDto.from(estoque);
   }
 
-  async findAll({ pagina, tamanho }: PaginacaoDto): Promise<EstoquePaginaDto> {
+  async findAll(proprietarioId: number, { pagina, tamanho }: PaginacaoDto): Promise<EstoquePaginaDto> {
     const [rows, total] = await this.repo.findAndCount({
+      where: { proprietarioId },
       order: { id: 'ASC' },
       skip: (pagina - 1) * tamanho,
       take: tamanho,
@@ -37,23 +39,23 @@ export class EstoquesService {
     return { itens: rows.map((estoque) => EstoqueResponseDto.from(estoque)), total, pagina, tamanho };
   }
 
-  async findOne(id: number) {
-    const estoque = await this.repo.findOneBy({ id });
+  async findOne(proprietarioId: number, id: number) {
+    const estoque = await this.repo.findOneBy({ id, proprietarioId });
     if (!estoque) throw new NotFoundException('Estoque não encontrado.');
     return EstoqueResponseDto.from(estoque);
   }
 
-  async update(id: number, dto: UpdateEstoqueDto) {
-    await this.findOne(id);
+  async update(proprietarioId: number, id: number, dto: UpdateEstoqueDto) {
+    await this.findOne(proprietarioId, id);
     if (Object.keys(dto).length > 0) {
-      await this.repo.update(id, dto);
+      await this.repo.update({ id, proprietarioId }, dto);
     }
-    return this.findOne(id);
+    return this.findOne(proprietarioId, id);
   }
 
-  async remove(id: number): Promise<void> {
+  async remove(proprietarioId: number, id: number): Promise<void> {
     try {
-      const resultado = await this.repo.delete(id);
+      const resultado = await this.repo.delete({ id, proprietarioId });
       if (!resultado.affected) throw new NotFoundException('Estoque não encontrado.');
     } catch (error) {
       databaseError(error);
