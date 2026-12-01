@@ -15,6 +15,54 @@
         ]
       }
     },
+    "/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginRespostaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "statusCode": 400,
+                  "error": "Bad Request",
+                  "message": [
+                    "Parâmetro ou corpo inválido."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E-mail ou senha inválidos."
+          }
+        },
+        "tags": [
+          "Autenticação"
+        ]
+      }
+    },
     "/estoques": {
       "post": {
         "operationId": "EstoquesController_create",
@@ -53,8 +101,19 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Token de acesso ausente ou inválido."
+          },
+          "403": {
+            "description": "Operação reservada ao proprietário."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Estoques"
         ]
@@ -109,8 +168,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Token de acesso ausente ou inválido."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Estoques"
         ]
@@ -154,6 +221,9 @@
               }
             }
           },
+          "401": {
+            "description": "Token de acesso ausente ou inválido."
+          },
           "404": {
             "description": "Estoque não encontrado.",
             "content": {
@@ -167,6 +237,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Estoques"
         ]
@@ -218,6 +293,12 @@
               }
             }
           },
+          "401": {
+            "description": "Token de acesso ausente ou inválido."
+          },
+          "403": {
+            "description": "Operação reservada ao proprietário."
+          },
           "404": {
             "description": "Estoque não encontrado.",
             "content": {
@@ -231,6 +312,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Estoques"
         ]
@@ -265,6 +351,12 @@
               }
             }
           },
+          "401": {
+            "description": "Token de acesso ausente ou inválido."
+          },
+          "403": {
+            "description": "Operação reservada ao proprietário."
+          },
           "404": {
             "description": "Estoque não encontrado.",
             "content": {
@@ -290,6 +382,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Estoques"
         ]
@@ -334,6 +431,12 @@
               }
             }
           },
+          "401": {
+            "description": "Token de acesso ausente ou inválido."
+          },
+          "403": {
+            "description": "Operação reservada ao proprietário."
+          },
           "404": {
             "description": "Estoque não encontrado.",
             "content": {
@@ -359,6 +462,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Produtos"
         ]
@@ -435,8 +543,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Token de acesso ausente ou inválido."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Produtos"
         ]
@@ -480,6 +596,9 @@
               }
             }
           },
+          "401": {
+            "description": "Token de acesso ausente ou inválido."
+          },
           "404": {
             "description": "Produto não encontrado.",
             "content": {
@@ -493,6 +612,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Produtos"
         ]
@@ -544,6 +668,12 @@
               }
             }
           },
+          "401": {
+            "description": "Token de acesso ausente ou inválido."
+          },
+          "403": {
+            "description": "Operação reservada ao proprietário."
+          },
           "404": {
             "description": "Produto ou estoque não encontrado.",
             "content": {
@@ -569,6 +699,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Produtos"
         ]
@@ -603,6 +738,12 @@
               }
             }
           },
+          "401": {
+            "description": "Token de acesso ausente ou inválido."
+          },
+          "403": {
+            "description": "Operação reservada ao proprietário."
+          },
           "404": {
             "description": "Produto não encontrado.",
             "content": {
@@ -628,6 +769,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Produtos"
         ]
@@ -672,6 +818,9 @@
               }
             }
           },
+          "401": {
+            "description": "Token de acesso ausente ou inválido."
+          },
           "404": {
             "description": "Produto não encontrado.",
             "content": {
@@ -697,6 +846,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Movimentações"
         ]
@@ -754,8 +908,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Token de acesso ausente ou inválido."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Movimentações"
         ]
@@ -799,6 +961,9 @@
               }
             }
           },
+          "401": {
+            "description": "Token de acesso ausente ou inválido."
+          },
           "404": {
             "description": "Movimentação não encontrada.",
             "content": {
@@ -812,6 +977,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Movimentações"
         ]
@@ -856,6 +1026,12 @@
               }
             }
           },
+          "401": {
+            "description": "Token de acesso ausente ou inválido."
+          },
+          "403": {
+            "description": "Operação reservada ao proprietário."
+          },
           "404": {
             "description": "Estoque não encontrado.",
             "content": {
@@ -881,6 +1057,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Alertas"
         ]
@@ -938,8 +1119,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Token de acesso ausente ou inválido."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Alertas"
         ]
@@ -983,6 +1172,9 @@
               }
             }
           },
+          "401": {
+            "description": "Token de acesso ausente ou inválido."
+          },
           "404": {
             "description": "Alerta não encontrado.",
             "content": {
@@ -996,6 +1188,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Alertas"
         ]
@@ -1039,6 +1236,9 @@
               }
             }
           },
+          "401": {
+            "description": "Token de acesso ausente ou inválido."
+          },
           "404": {
             "description": "Alerta não encontrado.",
             "content": {
@@ -1052,6 +1252,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Alertas"
         ]
@@ -1103,6 +1308,12 @@
               }
             }
           },
+          "401": {
+            "description": "Token de acesso ausente ou inválido."
+          },
+          "403": {
+            "description": "Operação reservada ao proprietário."
+          },
           "404": {
             "description": "Alerta ou estoque não encontrado.",
             "content": {
@@ -1128,6 +1339,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Alertas"
         ]
@@ -1162,6 +1378,12 @@
               }
             }
           },
+          "401": {
+            "description": "Token de acesso ausente ou inválido."
+          },
+          "403": {
+            "description": "Operação reservada ao proprietário."
+          },
           "404": {
             "description": "Alerta não encontrado.",
             "content": {
@@ -1175,6 +1397,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Alertas"
         ]
@@ -1190,7 +1417,51 @@
   "tags": [],
   "servers": [],
   "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
     "schemas": {
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "senha": {
+            "type": "string",
+            "format": "password",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "email",
+          "senha"
+        ]
+      },
+      "LoginRespostaDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "papel": {
+            "type": "string",
+            "enum": [
+              "PROPRIETARIO",
+              "FUNCIONARIO"
+            ]
+          }
+        },
+        "required": [
+          "accessToken",
+          "papel"
+        ]
+      },
       "CreateEstoqueDto": {
         "type": "object",
         "properties": {

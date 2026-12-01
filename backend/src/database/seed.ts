@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
+import { Papel, Usuario } from '../auth/usuario.entity.js';
 import { AppModule } from '../app.module.js';
 import { Estoque } from '../estoques/entities/estoque.entity.js';
 import { Produto } from '../produtos/entities/produto.entity.js';
@@ -11,10 +12,15 @@ import { MovimentacoesService } from '../movimentacoes/movimentacoes.service.js'
 const app = await NestFactory.createApplicationContext(AppModule, { logger: false });
 try {
   const db = app.get(DataSource);
+  const email = process.env.SEED_OWNER_EMAIL?.trim().toLowerCase();
+  if (!email) throw new Error('Defina SEED_OWNER_EMAIL no .env.');
+  const proprietario = await db.getRepository(Usuario).findOneBy({ email, papel: Papel.PROPRIETARIO });
+  if (!proprietario) throw new Error('Cadastre primeiro o proprietário do seed.');
+  const proprietarioId = proprietario.id;
   const er = db.getRepository(Estoque);
   const locais: Estoque[] = [];
   for (const [nome, seguro] of [['DEMO Local vulneravel', false], ['DEMO Local seguro', true]] as const) {
-    locais.push(await er.findOneBy({ nome }) ?? await er.save(er.create({ nome, seguro, localizacao: 'Demonstracao', alturaCm: seguro ? 200 : 20 })));
+    locais.push(await er.findOneBy({ nome, proprietarioId }) ?? await er.save(er.create({ nome, proprietarioId, seguro, localizacao: 'Demonstracao', alturaCm: seguro ? 200 : 20 })));
   }
   const cr = db.getRepository(Categoria);
   const cats: Categoria[] = [];
@@ -31,13 +37,13 @@ try {
     await pr.save(p);
     const has = await db.getRepository(Movimentacao).existsBy({ produtoId: p.id });
     if (!has && i % 5 !== 0) {
-      await app.get(MovimentacoesService).create({ produtoId: p.id, tipo: TipoMovimentacao.ENTRADA, quantidade: 10 });
-      await app.get(MovimentacoesService).create({ produtoId: p.id, tipo: TipoMovimentacao.SAIDA, quantidade: 3 });
+      await app.get(MovimentacoesService).create(proprietarioId, { produtoId: p.id, tipo: TipoMovimentacao.ENTRADA, quantidade: 10 });
+      await app.get(MovimentacoesService).create(proprietarioId, { produtoId: p.id, tipo: TipoMovimentacao.SAIDA, quantidade: 3 });
     }
   }
   const ar = db.getRepository(Alerta);
   const titulo = 'DEMO Risco informado manualmente';
-  if (!await ar.existsBy({ titulo })) await ar.save(ar.create({ titulo, estoqueId: locais[0]!.id, nivel: NivelAlerta.ALTO, descricao: 'Demonstracao manual', ativo: true }));
+  if (!await ar.existsBy({ titulo, estoqueId: locais[0]!.id })) await ar.save(ar.create({ titulo, estoqueId: locais[0]!.id, nivel: NivelAlerta.ALTO, descricao: 'Demonstracao manual', ativo: true }));
   console.log('Seed concluido: 30 produtos DEMO, dois locais, categorias, vinculos, movimentos e alerta.');
   console.log('Reexecutar nao repete as movimentacoes iniciais.');
 } finally { await app.close(); }

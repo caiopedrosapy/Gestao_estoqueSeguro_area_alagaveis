@@ -75,7 +75,7 @@ O projeto tem como contexto inicial pequenos comércios de **Palmares, Pernambuc
 
 Use Node.js 24 e PostgreSQL. Crie estoque_seguro e estoque_seguro_teste no pgAdmin. Dentro de backend, execute npm ci, copie .env.example para .env somente se o arquivo ainda nao existir e configure as duas conexoes com suas credenciais locais. O arquivo .env nao deve ser versionado.
 
-A sequencia e: npm run migration:run, npm run seed e npm run start:dev. Para verificar, execute npm run lint, npm test, npm run test:e2e e npm run verify:entrega. O teste integrado usa TEST_DATABASE_URL em banco exclusivo. O roteiro de reversao em banco descartavel esta em [docs/EXECUCAO-ENTREGA.md](docs/EXECUCAO-ENTREGA.md).
+Aplique as migrações, configure `JWT_SECRET` e cadastre um proprietário antes de rodar `npm run seed` ou acessar os recursos da API. Veja a sequência completa em [P3 parcial](docs/P3-PARCIAL.md). Os testes integrados usam `TEST_DATABASE_URL` em um banco separado. O roteiro de reversão está em [docs/EXECUCAO-ENTREGA.md](docs/EXECUCAO-ENTREGA.md).
 
 A listagem GET /produtos?pagina=1&tamanho=5 devolve itens, total, pagina e tamanho, incluindo estoque e categorias. O tamanho maximo e 100.
 

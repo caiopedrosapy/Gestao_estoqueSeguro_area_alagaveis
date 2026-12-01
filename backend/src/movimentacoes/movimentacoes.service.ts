@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import { bloquearProdutoDoProprietario } from '../common/produto-do-proprietario.js';
 import { Produto } from '../produtos/entities/produto.entity.js';
 import {
   Movimentacao,
@@ -18,13 +19,10 @@ import { MovimentacaoResponseDto } from './dto/movimentacao-response.dto.js';
 export class MovimentacoesService {
   constructor(@InjectDataSource() private readonly db: DataSource) {}
 
-  async create(dto: CreateMovimentacaoDto) {
+  async create(proprietarioId: number, dto: CreateMovimentacaoDto) {
     return this.db.transaction(async (manager) => {
       const produtos = manager.getRepository(Produto);
-      const p = await produtos.findOne({
-        where: { id: dto.produtoId },
-        lock: { mode: 'pessimistic_write' },
-      });
+      const p = await bloquearProdutoDoProprietario(produtos, dto.produtoId, proprietarioId);
       if (!p) throw new NotFoundException('Produto não encontrado.');
       const saldo =
         p.quantidade +
@@ -45,9 +43,10 @@ export class MovimentacoesService {
     });
   }
 
-  async findAll(query: QueryMovimentacaoDto) {
+  async findAll(proprietarioId: number, query: QueryMovimentacaoDto) {
     const rows = await this.db.getRepository(Movimentacao).find({
       where: {
+        produto: { estoque: { proprietarioId } },
         ...(query.produtoId !== undefined
           ? { produtoId: query.produtoId }
           : {}),
@@ -58,8 +57,8 @@ export class MovimentacoesService {
     return rows.map((m) => MovimentacaoResponseDto.from(m));
   }
 
-  async findOne(id: number) {
-    const m = await this.db.getRepository(Movimentacao).findOneBy({ id });
+  async findOne(proprietarioId: number, id: number) {
+    const m = await this.db.getRepository(Movimentacao).findOneBy({ id, produto: { estoque: { proprietarioId } } });
     if (!m) throw new NotFoundException('Movimentação não encontrada.');
     return MovimentacaoResponseDto.from(m);
   }

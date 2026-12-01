@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { writeFileSync } from 'node:fs';
-import { ValidationPipe } from '@nestjs/common';
+import { configurarHttp } from './common/http.js';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
@@ -9,16 +9,13 @@ async function bootstrap() {
   const gerarContrato = process.argv.includes('--openapi');
   const app = await NestFactory.create(AppModule, gerarContrato ? { logger: false } : {});
 
-  app.useGlobalPipes(new ValidationPipe({
-    whitelist: true,
-    forbidNonWhitelisted: true,
-    transform: true,
-  }));
+  configurarHttp(app);
 
   const config = new DocumentBuilder()
     .setTitle('Estoque Seguro')
     .setDescription('API de produtos, locais de estoque, movimentações e alertas.')
     .setVersion('1.0')
+    .addBearerAuth()
     .build();
   const document = SwaggerModule.createDocument(app, config);
 

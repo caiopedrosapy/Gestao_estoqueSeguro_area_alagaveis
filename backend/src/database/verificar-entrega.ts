@@ -4,18 +4,26 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { configurarHttp } from '../common/http.js';
 import { DataSource } from 'typeorm';
+import { AuthService } from '../auth/auth.service.js';
+import { Papel, Usuario } from '../auth/usuario.entity.js';
 import { AppModule } from '../app.module.js';
 import { Estoque } from '../estoques/entities/estoque.entity.js';
 
 const executar = promisify(execFile);
 const app = await NestFactory.create(AppModule, { logger: false });
 try {
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  configurarHttp(app);
   await app.listen(0, '127.0.0.1');
   const url = await app.getUrl();
   const db = app.get(DataSource);
+  const email = process.env.SEED_OWNER_EMAIL?.trim().toLowerCase();
+  const senha = process.env.SEED_OWNER_PASSWORD;
+  if (!email || !senha) throw new Error('Defina SEED_OWNER_EMAIL e SEED_OWNER_PASSWORD.');
+  const proprietario = await db.getRepository(Usuario).findOneByOrFail({ email, papel: Papel.PROPRIETARIO });
+  const { accessToken } = await app.get(AuthService).login({ email, senha });
+  const headers = { Authorization: 'Bearer ' + accessToken };
   const original = db.logger.logQuery.bind(db.logger);
   let sqlDaPagina: string[] | undefined;
   db.logger.logQuery = (q, params, runner) => {
@@ -29,7 +37,7 @@ try {
   for (const tamanho of [5, 20]) {
     const sql: string[] = [];
     sqlDaPagina = sql;
-    const response = await fetch(url + '/produtos?pagina=1&tamanho=' + tamanho);
+    const response = await fetch(url + '/produtos?pagina=1&tamanho=' + tamanho, { headers });
     const data = await response.json() as { itens: Array<{ estoque: unknown; categorias: unknown[] }>; total: number };
     sqlDaPagina = undefined;
     if (response.status !== 200 || data.itens?.length !== tamanho
@@ -43,7 +51,7 @@ try {
     console.log(medida);
   }
 
-  const local = await db.getRepository(Estoque).findOneByOrFail({ nome: 'DEMO Local vulneravel' });
+  const local = await db.getRepository(Estoque).findOneByOrFail({ nome: 'DEMO Local vulneravel', proprietarioId: proprietario.id });
   const q = db.createQueryRunner();
   await q.connect();
   await q.startTransaction();
@@ -59,7 +67,7 @@ try {
   }
   if (!['23503', '23001'].includes(sqlstate)) throw new Error('Restrição FK não demonstrada.');
   const alvo = url + '/estoques/' + local.id;
-  const { stdout } = await executar('curl', ['--silent', '--show-error', '--include', '-X', 'DELETE', alvo], {
+  const { stdout } = await executar('curl', ['--silent', '--show-error', '--include', '-H', 'Authorization: ' + headers.Authorization, '-X', 'DELETE', alvo], {
     windowsHide: true, timeout: 10000,
   });
   if (!/^HTTP\/\S+\s+409\b/.test(stdout)) throw new Error('Esperado HTTP 409: ' + stdout);
@@ -76,7 +84,7 @@ try {
     '',
     'A tentativa de excluir o local DEMO com produtos foi recusada no banco (' + sqlstate + ') e a API respondeu HTTP 409.',
     'O ensaio SQL usou uma transação revertida. O estoque permanece no banco.', '',
-    fence + 'sh', 'curl -i -X DELETE ' + alvo, fence, '',
+    fence + 'sh', 'curl -i -H "Authorization: Bearer $TOKEN" -X DELETE ' + alvo, fence, '',
     fence + 'http', stdout.replace(/\r\n/g, '\n').trimEnd(), fence, '',
     'O comando acima foi executado com a API em uma porta temporária. Para reproduzir, use a porta e o ID do local no seu banco de demonstração.', '',
     '## SQL capturado na listagem', '',

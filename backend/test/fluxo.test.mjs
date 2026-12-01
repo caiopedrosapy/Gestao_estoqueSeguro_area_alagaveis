@@ -1,37 +1,19 @@
-import 'reflect-metadata';
-import 'dotenv/config';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { iniciarServidor } from './servidor-teste.mjs';
 
-test('fluxo integrado das quatro entidades', async (t) => {
-  assert.ok(
-    process.env.TEST_DATABASE_URL,
-    'Defina TEST_DATABASE_URL para um banco exclusivo de testes.',
-  );
-  process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
-  const { AppModule } = await import('../dist/app.module.js');
-  const app = await NestFactory.create(AppModule, { logger: false });
+test('fluxo integrado de estoque, produtos, movimentações e alertas', async (t) => {
+  const { base, criarConta, login, fechar } = await iniciarServidor();
   try {
-    await app.get(DataSource).runMigrations();
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
-    await app.listen(0, '127.0.0.1');
-    const base = await app.getUrl();
+    const { accessToken } = await login(await criarConta());
+    const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken };
     const label = randomUUID().slice(0, 8);
 
     async function call(method, path, body, status = 200) {
       const options = {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers,
       };
       if (body !== undefined) options.body = JSON.stringify(body);
       const response = await fetch(base + path, options);
@@ -217,7 +199,7 @@ test('fluxo integrado das quatro entidades', async (t) => {
       const send = () =>
         fetch(base + '/movimentacoes', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify({
             produtoId: produto.id,
             tipo: 'SAIDA',
@@ -383,6 +365,6 @@ test('fluxo integrado das quatro entidades', async (t) => {
       },
     );
   } finally {
-    await app.close();
+    await fechar();
   }
 });

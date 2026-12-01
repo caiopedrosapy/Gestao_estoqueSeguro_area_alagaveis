@@ -16,13 +16,13 @@ import { ProdutosEmRiscoResponseDto } from './dto/produtos-em-risco-response.dto
 export class AlertasService {
   constructor(@InjectDataSource() private readonly db: DataSource) {}
 
-  private async requireEstoque(id: number) {
-    const exists = await this.db.getRepository(Estoque).existsBy({ id });
+  private async requireEstoque(proprietarioId: number, id: number) {
+    const exists = await this.db.getRepository(Estoque).existsBy({ id, proprietarioId });
     if (!exists) throw new NotFoundException('Estoque não encontrado.');
   }
 
-  async create(dto: CreateAlertaDto) {
-    await this.requireEstoque(dto.estoqueId);
+  async create(proprietarioId: number, dto: CreateAlertaDto) {
+    await this.requireEstoque(proprietarioId, dto.estoqueId);
     const repo = this.db.getRepository(Alerta);
     try {
       const a = await repo.save(
@@ -40,9 +40,10 @@ export class AlertasService {
     }
   }
 
-  async findAll(query: QueryAlertaDto) {
+  async findAll(proprietarioId: number, query: QueryAlertaDto) {
     const rows = await this.db.getRepository(Alerta).find({
       where: {
+        estoque: { proprietarioId },
         ...(query.estoqueId !== undefined ? { estoqueId: query.estoqueId } : {}),
         ...(query.ativo !== undefined ? { ativo: query.ativo === 'true' } : {}),
       },
@@ -51,35 +52,36 @@ export class AlertasService {
     return rows.map((a) => AlertaResponseDto.from(a));
   }
 
-  async findOne(id: number) {
-    const a = await this.db.getRepository(Alerta).findOneBy({ id });
+  async findOne(proprietarioId: number, id: number) {
+    const a = await this.db.getRepository(Alerta).findOneBy({ id, estoque: { proprietarioId } });
     if (!a) throw new NotFoundException('Alerta não encontrado.');
     return AlertaResponseDto.from(a);
   }
 
-  async update(id: number, dto: UpdateAlertaDto) {
-    await this.findOne(id);
-    if (dto.estoqueId !== undefined) await this.requireEstoque(dto.estoqueId);
+  async update(proprietarioId: number, id: number, dto: UpdateAlertaDto) {
+    await this.findOne(proprietarioId, id);
+    if (dto.estoqueId !== undefined) await this.requireEstoque(proprietarioId, dto.estoqueId);
     try {
       if (Object.keys(dto).length > 0) {
         await this.db.getRepository(Alerta).update(id, dto);
       }
-      return await this.findOne(id);
+      return await this.findOne(proprietarioId, id);
     } catch (error) {
       databaseError(error);
     }
   }
 
-  async remove(id: number): Promise<void> {
+  async remove(proprietarioId: number, id: number): Promise<void> {
+    await this.findOne(proprietarioId, id);
     const result = await this.db.getRepository(Alerta).delete(id);
     if (!result.affected) throw new NotFoundException('Alerta não encontrado.');
   }
 
-  async produtosEmRisco(id: number): Promise<ProdutosEmRiscoResponseDto> {
-    const a = await this.findOne(id);
+  async produtosEmRisco(proprietarioId: number, id: number): Promise<ProdutosEmRiscoResponseDto> {
+    const a = await this.findOne(proprietarioId, id);
     const local = await this.db
       .getRepository(Estoque)
-      .findOneBy({ id: a.estoqueId });
+      .findOneBy({ id: a.estoqueId, proprietarioId });
     if (!local) throw new NotFoundException('Estoque não encontrado.');
 
     const criterio = 'Alerta ALTO ativo, local vulnerável e saldo positivo.';
@@ -95,7 +97,7 @@ export class AlertasService {
     }
 
     const rows = await this.db.getRepository(Produto).find({
-      where: { estoqueId: a.estoqueId, quantidade: MoreThan(0) },
+      where: { estoqueId: a.estoqueId, quantidade: MoreThan(0), estoque: { proprietarioId } },
       order: { prioritario: 'DESC', id: 'ASC' },
     });
 
