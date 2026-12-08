@@ -2,13 +2,15 @@ import 'reflect-metadata';
 import { writeFileSync } from 'node:fs';
 import { configurarHttp } from './common/http.js';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
 
 async function bootstrap() {
   const gerarContrato = process.argv.includes('--openapi');
-  const app = await NestFactory.create(AppModule, gerarContrato ? { logger: false } : {});
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, gerarContrato ? { logger: false } : {});
 
+  if (process.env.RENDER === 'true') app.set('trust proxy', 1);
   configurarHttp(app);
 
   const config = new DocumentBuilder()
@@ -30,7 +32,7 @@ async function bootstrap() {
 
   SwaggerModule.setup('api/docs', app, document, { jsonDocumentUrl: '/api/openapi.json' });
   app.enableShutdownHooks();
-  await app.listen(process.env.PORT ?? 3000);
+  await app.listen(process.env.PORT ?? 3000, '0.0.0.0');
 }
 
 bootstrap().catch((error: unknown) => {

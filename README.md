@@ -1,5 +1,7 @@
 # 🌧️ Estoque Seguro
 
+[![Validar backend](https://github.com/caiopedrosapy/Gestao_estoqueSeguro_area_alagaveis/actions/workflows/backend.yml/badge.svg?branch=main)](https://github.com/caiopedrosapy/Gestao_estoqueSeguro_area_alagaveis/actions/workflows/backend.yml)
+
 **Sistema de gestão de estoque para pequenos comércios em áreas sujeitas a alagamentos.**
 
 O **Estoque Seguro** foi criado para ajudar comerciantes a controlar seus produtos e se preparar para períodos de chuva. O sistema reúne o controle de estoque e informações de risco em um único lugar, facilitando a identificação de produtos que precisam de reposição ou proteção.
@@ -91,3 +93,11 @@ As listagens de produtos e estoques retornam itens, total, pagina e tamanho. O p
 
 As movimentações preservam o histórico. A API permite registrar, listar e detalhar. O fluxo está em [docs/TESTES.md](docs/TESTES.md).
 O teste das migrações em banco vazio e com dados anteriores está em [docs/ensaio-migracoes.md](docs/ensaio-migracoes.md).
+
+## Demonstração final
+
+- [Implantação no Render ou no notebook com o banco Neon](docs/deploy.md)
+- [Roteiro da demonstração](docs/DEMONSTRACAO-FINAL.md)
+- [Validação com usuário externo](docs/teste-usuario.md)
+
+As migrações ficam em `backend/src/migracoes`. O endpoint público `GET /health` consulta o banco e retorna HTTP 200 quando a API pode atendê-lo.

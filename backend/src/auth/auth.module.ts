@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
@@ -10,6 +11,7 @@ import { Usuario } from './usuario.entity.js';
 @Module({
   imports: [
     TypeOrmModule.forFeature([Usuario]),
+    ThrottlerModule.forRoot([{ limit: 5, ttl: 60_000 }]),
     JwtModule.registerAsync({
       useFactory: () => {
         const secret = process.env.JWT_SECRET;

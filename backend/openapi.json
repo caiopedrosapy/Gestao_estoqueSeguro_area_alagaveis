@@ -15,6 +15,41 @@
         ]
       }
     },
+    "/health": {
+      "get": {
+        "operationId": "HealthController_consultar",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "API e banco de dados disponíveis.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Banco de dados indisponível."
+          }
+        },
+        "tags": [
+          "Operação"
+        ]
+      }
+    },
     "/auth/login": {
       "post": {
         "operationId": "AuthController_login",
@@ -56,6 +91,9 @@
           },
           "401": {
             "description": "E-mail ou senha inválidos."
+          },
+          "429": {
+            "description": "Limite de cinco tentativas de login por minuto e por IP. Tente novamente após o prazo do cabeçalho Retry-After."
           }
         },
         "tags": [
